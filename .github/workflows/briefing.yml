@@ -1,0 +1,43 @@
+name: Gerar briefing diário
+
+# Roda 24h por dia na infraestrutura do GitHub — não depende de nenhum
+# computador ligado. O cron é diário (05:10 UTC ≈ 02:10 em Brasília); também dá
+# para disparar à mão pela aba Actions.
+on:
+  schedule:
+    - cron: '10 5 * * *'
+  workflow_dispatch: {}
+
+# Permite ao job publicar no GitHub Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma execução por vez; não cancela a que está no ar.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Gera public/briefing.json a partir da allowlist de feeds.
+      - name: Gerar briefing
+        run: node scripts/generate.js
+
+      - name: Empacotar site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
